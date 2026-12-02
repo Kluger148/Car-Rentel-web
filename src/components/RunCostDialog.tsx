@@ -12,6 +12,19 @@ function usd(value: number): string {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** "45 min", "about 2 h 10 min". */
+function durationLabel(minutes: number): string {
+  if (minutes < 90) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = Math.round((minutes % 60) / 5) * 5;
+  return m > 0 && m < 60 ? `${h} h ${m} min` : `${m === 60 ? h + 1 : h} h`;
+}
+
+/** A scan this long gets a warning before it starts. */
+const BIG_SCAN_MINUTES = 60;
+/** Priceline searches (RapidAPI calls) worth pointing out against the plan's monthly calls. */
+const MANY_PRICELINE_CALLS = 1000;
+
 function basisText(e: RunEstimate): string {
   if (e.basis === 'history') {
     return e.pastRuns
@@ -193,7 +206,7 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
               {e.estimatedMinutes !== undefined && (
                 <div>
                   <dt>Time</dt>
-                  <dd>about {e.estimatedMinutes} min</dd>
+                  <dd>about {durationLabel(e.estimatedMinutes)}</dd>
                 </div>
               )}
               {past && (
@@ -239,6 +252,23 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
                 account's {usd(account.limitUsd)} monthly limit, so this scan may stop part-way.
               </p>
             )}
+
+            {e.estimatedMinutes !== undefined && e.estimatedMinutes >= BIG_SCAN_MINUTES && (
+              <p className="cost-estimate__warn">
+                <AlertIcon size={14} /> Big scan: about {durationLabel(e.estimatedMinutes)}. Other scans, including the
+                daily schedule, wait until it ends. You can stop it at any time and keep what it found so far; if the
+                server restarts, it picks up where it was. Fewer states, a smaller radius or fewer pickup dates make it
+                quicker.
+              </p>
+            )}
+            {others
+              .filter((o) => o.source === 'priceline' && !o.overnight && o.searches >= MANY_PRICELINE_CALLS)
+              .map((o) => (
+                <p key="priceline-calls" className="cost-estimate__warn">
+                  <AlertIcon size={14} /> Priceline: {o.searches.toLocaleString('en-US')} searches use about as many
+                  calls of the RapidAPI plan's monthly allowance (airports add a few more).
+                </p>
+              ))}
 
             {e.priceError && (
               <p className="cost-estimate__warn">
