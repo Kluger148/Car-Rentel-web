@@ -1768,6 +1768,9 @@ table.data .num {
 .budget--over .budget__bar span { background: var(--red-600); }
 .budget__note { margin: 0; font-size: 13px; color: var(--text-muted); }
 .budget__note--over { color: var(--red-600); font-weight: 600; }
+.stored-data__block { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+.stored-data__block h3 { margin: 0; font-size: 16px; }
+.stored-data__block p { margin: 0; }
 
 /* ---- scheduler bar and repeat interval ---------------------------------------------------- */
 .scheduler-bar { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }

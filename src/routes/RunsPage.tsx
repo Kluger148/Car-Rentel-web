@@ -321,6 +321,10 @@ export function RunsPage() {
                   >
                     View deals <ExternalIcon size={13} />
                   </Link>
+                ) : run.meta?.oldOffersDeletedAt ? (
+                  <span className="muted" title={`Deleted by a data clean-up on ${dateTime(run.meta.oldOffersDeletedAt)}`}>
+                    Offers removed (data clean-up)
+                  </span>
                 ) : (
                   <span className="muted">No deals stored</span>
                 )}

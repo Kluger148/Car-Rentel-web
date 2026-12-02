@@ -111,6 +111,44 @@ export interface User {
   createdAt?: string;
 }
 
+/** What the signed-in user's searches store (Account settings, "Stored data"). */
+export interface StoredData {
+  stored: { offers: number; scans: number; searches: number; oldestScan: string | null; approxBytes: number };
+  /** Ages offered for deleting, in weeks. */
+  weekChoices: number[];
+  /** Automatic weekly clean-up: delete data older than this many weeks. Null: off. */
+  autoWeeks: number | null;
+  lastCleanup: { at: string; offers: number } | null;
+  job: DataCleanupStatus;
+  /** Another user's clean-up is running: deleting now is refused until it ends. */
+  busy: boolean;
+}
+
+/** Dry run of deleting this user's data older than N weeks. Nothing is deleted. */
+export interface DataCleanupPreview {
+  days: number;
+  cutoff: string;
+  offers: number;
+  approxBytes: number;
+  scans: number;
+  searches: number;
+  keptLatestScans: number;
+  keptFavouriteOffers: number;
+  oldestScan: string | null;
+}
+
+export interface DataCleanupStatus {
+  state: 'idle' | 'running' | 'done' | 'failed';
+  days: number | null;
+  planned: number;
+  scans: number;
+  scansDone: number;
+  deleted: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+}
+
 /** This month's Apify spend against the shared budget. Scheduled scans stop while it is exceeded. */
 export interface Budget {
   /** Null = no budget set. */
@@ -429,6 +467,8 @@ export interface Run {
     pickupDate?: string;
     returnDate?: string;
     rentalDays?: number;
+    /** When a data clean-up deleted this scan's offers (Account settings, "Stored data"). */
+    oldOffersDeletedAt?: string;
     [key: string]: unknown;
   } | null;
 }
@@ -1008,6 +1048,15 @@ export const api = {
   changePassword: (currentPassword: string, newPassword: string) =>
     post<{ changed: boolean }>('/api/account/password', { currentPassword, newPassword }),
   budget: () => request<Budget>('/api/account/budget'),
+  storedData: () => request<StoredData>('/api/account/data'),
+  previewDataCleanup: (weeks: number) => request<DataCleanupPreview>(`/api/account/data/preview${toQuery({ weeks })}`),
+  /** Deletes this user's data older than `weeks`, in the background. Only after the dry run. */
+  deleteOldData: (weeks: number) =>
+    request<DataCleanupStatus>('/api/account/data/delete', { method: 'POST', body: JSON.stringify({ weeks, confirm: true }) }),
+  dataCleanupStatus: () => request<DataCleanupStatus>('/api/account/data/status'),
+  /** Null switches the automatic clean-up off. */
+  setAutoCleanup: (weeks: number | null) =>
+    request<{ autoWeeks: number | null }>('/api/account/data/auto', { method: 'PUT', body: JSON.stringify({ weeks }) }),
   /** Null removes the budget. */
   setBudget: (monthlyBudgetUsd: number | null) =>
     request<Budget>('/api/account/budget', { method: 'PUT', body: JSON.stringify({ monthlyBudgetUsd }) }),

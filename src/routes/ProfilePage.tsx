@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { SettingsTabs } from '../components/SettingsTabs';
 import { ErrorState } from '../components/States';
+import { StoredDataSection } from '../components/StoredDataSection';
 import { api, auth, type Budget, type User } from '../lib/api';
 import { dateTime, money } from '../lib/format';
 
@@ -173,7 +174,7 @@ export function ProfilePage() {
     <div className="container container--narrow">
       <div className="page-head">
         <h1>Profile</h1>
-        <p>Your details and the monthly spending limit for scheduled scans.</p>
+        <p>Your details, the monthly spending limit for scheduled scans, and your stored data.</p>
       </div>
       <SettingsTabs active="profile" />
 
@@ -183,6 +184,8 @@ export function ProfilePage() {
       {budget.isError && <ErrorState error={budget.error} onRetry={() => void budget.refetch()} />}
       {/* Keyed on the saved amount so the input resets to it after a save or removal. */}
       {budget.data && <BudgetForm key={String(budget.data.monthlyBudgetUsd)} budget={budget.data} />}
+
+      <StoredDataSection />
     </div>
   );
 }
