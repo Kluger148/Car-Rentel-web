@@ -54,7 +54,7 @@ const FIELDS: FieldHelp[] = [
   },
   {
     name: 'Flexible pickup',
-    what: 'Also price the same rental starting 1, 2 or 3 weeks later (one extra date per week). The cheapest date is shown on each deal, and every offer shows its own pickup date.',
+    what: 'Also price the same rental starting 1, 2, 3 or 4 weeks later (one extra date per week). The cheapest date is shown on each deal, and every offer shows its own pickup date.',
     tip: 'Long-term prices change a lot with the pickup day. Each extra date adds one search per place, so it costs and takes longer.',
   },
   {

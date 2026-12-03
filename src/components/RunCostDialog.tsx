@@ -42,7 +42,7 @@ function basisText(e: RunEstimate): string {
 const SOURCE_NAME = { kayak: 'KAYAK', priceline: 'Priceline', enterprise: 'Enterprise.com', avis: 'Avis.com' } as const;
 const SOURCE_BILLING = {
   kayak: 'KAYAK is a paid search on Apify, charged per offer it returns',
-  priceline: 'Priceline is a RapidAPI call, free on the current plan',
+  priceline: 'Priceline is a RapidAPI call, paid on the monthly plan',
   enterprise: 'Enterprise.com is searched slowly in a hosted browser, billed per half-minute it is open',
   avis: 'Avis.com is searched slowly in a hosted browser, billed per half-minute it is open',
 } as const;
@@ -85,6 +85,10 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
   const useSky = e?.skyscanner ?? true;
   const others = e?.otherSources ?? [];
   const totalUsd = e ? (e.totalUsd !== undefined ? e.totalUsd : e.expectedUsd) : null;
+  // The Apify account pays only for Skyscanner and KAYAK; Priceline is on its RapidAPI plan.
+  const pricelineUsd = others.find((o) => o.source === 'priceline')?.maxUsd ?? 0;
+  const apifyUsd = totalUsd == null ? null : Math.max(0, totalUsd - pricelineUsd);
+  const pricelinePlan = others.find((o) => o.source === 'priceline' && !o.overnight && (o.planCallsPerMonth ?? 0) > 0);
   const subtitle = [
     useSky ? 'Each place is a paid Skyscanner search on Apify, once per pickup date' : null,
     ...others.map((o) => SOURCE_BILLING[o.source]),
@@ -110,7 +114,7 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
         {estimate.isPending && (
           <div className="cost-estimate" aria-busy="true">
             <div className="skeleton cost-estimate__skeleton" />
-            <p className="muted">Checking Apify prices…</p>
+            <p className="muted">Working out the cost…</p>
           </div>
         )}
 
@@ -209,9 +213,9 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
                   <dd>about {durationLabel(e.estimatedMinutes)}</dd>
                 </div>
               )}
-              {past && (
+              {useSky && past && (
                 <div>
-                  <dt>Past scans of this search</dt>
+                  <dt>Past scans of this search (Apify)</dt>
                   <dd>
                     {past.minUsd === past.maxUsd ? usd(past.minUsd) : `${usd(past.minUsd)} – ${usd(past.maxUsd)}`}
                     {past.count > 1 && <span className="muted"> · last {usd(past.lastUsd)}</span>}
@@ -239,6 +243,14 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
               </p>
             )}
 
+            {pricelinePlan && (
+              <p className="cost-estimate__note">
+                Priceline: {(pricelinePlan.planCallsPerMonth ?? 0).toLocaleString('en-US')} calls a month come with the
+                RapidAPI plan; only calls past them cost {usd(pricelinePlan.perSearchUsd)} each, so the Priceline figure is
+                the most this scan can add.
+              </p>
+            )}
+
             {account?.limitReached && (
               <p className="cost-estimate__warn cost-estimate__warn--block" role="alert">
                 <AlertIcon size={14} /> Apify has paused this account: its monthly usage limit of {usd(account.limitUsd)}{' '}
@@ -246,7 +258,7 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
                 {account.resetsAt ? ` or the new billing period starts after ${resetDay.format(new Date(account.resetsAt))}` : ''}.
               </p>
             )}
-            {account && !account.limitReached && totalUsd != null && account.usedUsd + totalUsd > account.limitUsd && (
+            {account && !account.limitReached && apifyUsd != null && account.usedUsd + apifyUsd > account.limitUsd && (
               <p className="cost-estimate__warn">
                 <AlertIcon size={14} /> Only {usd(Math.max(0, account.limitUsd - account.usedUsd))} is left of the Apify
                 account's {usd(account.limitUsd)} monthly limit, so this scan may stop part-way.

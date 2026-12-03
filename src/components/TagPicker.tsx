@@ -34,6 +34,8 @@ interface TagPickerProps {
   normalize?: (typed: string) => string;
   /** How several typed values are separated. */
   separator?: RegExp;
+  /** Offers "Select all" (every option at once) and "Clear all", e.g. for states. */
+  selectAll?: boolean;
 }
 
 const trim = (s: string) => s.trim();
@@ -50,6 +52,7 @@ export function TagPicker({
   emptyText,
   normalize = trim,
   separator = /,/,
+  selectAll = false,
 }: TagPickerProps) {
   const listId = useId();
   const inputId = useId();
@@ -87,6 +90,9 @@ export function TagPicker({
   };
 
   const remove = (item: string) => onChange(value.filter((v) => v !== item));
+  // "Select all" adds every option not picked yet, keeping the ones already chosen first.
+  const remaining = allOptions.filter((o) => !picked.has(o.value.toLowerCase()));
+  const showSelectAll = selectAll && !term && remaining.length > 0;
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
@@ -110,14 +116,28 @@ export function TagPicker({
     }
   };
 
-  const showList = open && (options.length > 0 || term !== '');
+  const showList = open && (options.length > 0 || term !== '' || showSelectAll);
 
   return (
     <div className="ac state-picker" ref={boxRef}>
       <div className="field" onClick={() => inputRef.current?.focus()}>
-        <label className="field__label" htmlFor={inputId}>
-          {label}
-        </label>
+        <span className="tag-picker__head">
+          <label className="field__label" htmlFor={inputId}>
+            {label}
+          </label>
+          {selectAll && value.length > 1 && (
+            <button
+              type="button"
+              className="tag-picker__clear"
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange([]);
+              }}
+            >
+              Clear all
+            </button>
+          )}
+        </span>
         <div className="state-picker__box">
           {value.map((item) => (
             <span key={item} className="state-chip">
@@ -156,6 +176,23 @@ export function TagPicker({
       </div>
       {showList && (
         <ul className="ac__list" id={listId} role="listbox">
+          {showSelectAll && (
+            <li
+              role="option"
+              aria-selected={false}
+              className="ac__option state-picker__option state-picker__option--all"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                add(remaining.map((o) => o.value));
+                setOpen(false);
+              }}
+            >
+              <span className="ac__value">Select all</span>
+              <span className="ac__count">
+                {value.length > 0 ? `${remaining.length} more` : `${allOptions.length}`}
+              </span>
+            </li>
+          )}
           {options.map((o, i) => (
             <li
               key={o.value}
@@ -190,9 +227,10 @@ export function StatePicker(props: { label: string; value: string[]; onChange: (
     <TagPicker
       {...props}
       options={STATE_OPTIONS}
-      emptyText="Any state — type to add"
+      emptyText="Any state — type to add, or Select all"
       normalize={upper}
       separator={/[,\s]+/}
+      selectAll
     />
   );
 }

@@ -144,11 +144,11 @@ export function SearchForm({
   // KAYAK blocks bursts of searches and is charged per offer: it searches only the biggest places.
   const kayakMaxPlaces = sourcesCfg?.kayak?.maxPlaces ?? 15;
   const ready = (s: SearchSource) => s === 'skyscanner' || sourcesCfg?.[s]?.available === true;
-  // Not chosen yet: an edited search keeps its own; a new one uses Skyscanner and Priceline when Priceline is set up.
+  // Not chosen yet: an edited search keeps its own; a new one uses only Priceline when it is set up.
   const [sourcePick, setSourcePick] = useState<SearchSource[] | null>(
     editing ? sortSources(editing.sources ?? ['skyscanner']) : null,
   );
-  const chosen: SearchSource[] = sourcePick ?? (ready('priceline') ? ['skyscanner', 'priceline'] : ['skyscanner']);
+  const chosen: SearchSource[] = sourcePick ?? (ready('priceline') ? ['priceline'] : ['skyscanner']);
   const useSky = chosen.includes('skyscanner');
   const usePriceline = chosen.includes('priceline');
   const useKayak = chosen.includes('kayak');
@@ -219,6 +219,8 @@ export function SearchForm({
   };
   const kayakUsd = extraUsd('kayak');
   const pricelineUsd = extraUsd('priceline');
+  // Calls a month that come with the RapidAPI plan: only calls past them cost the price per call.
+  const pricelinePlanCalls = sourcesCfg?.priceline?.planCallsPerMonth ?? 0;
   const directMaxDays = sourcesCfg?.priceline?.maxRentalDays ?? 300;
   const scanSearches =
     (useSky ? live.searches : 0) +
@@ -936,7 +938,8 @@ export function SearchForm({
           {usePriceline && (
             <>
               {' '}
-              · Priceline <strong>{pricelineUsd ? money2(pricelineUsd) : 'free plan'}</strong>
+              · Priceline{' '}
+              <strong>{pricelineUsd ? `up to ${money2(pricelineUsd)}` : `${searchesOn('priceline').toLocaleString('en-US')} calls`}</strong>
             </>
           )}
           {enterpriseInline &&
@@ -961,6 +964,11 @@ export function SearchForm({
               enterpriseSchedule === 'paced' ? 'starting with the scan' : 'at night'
             }, 1-2 minutes apart with breaks: a few hours per state, no fee per search, a few browser units per branch.`}
           {bigArea && ' Large area: a weekly repeat keeps the Apify bill down.'}
+          {usePriceline &&
+            pricelinePlanCalls > 0 &&
+            ` Priceline: about ${searchesOn('priceline').toLocaleString('en-US')} calls of the ${pricelinePlanCalls.toLocaleString('en-US')} a month that come with the RapidAPI plan; only calls past them are charged${
+              sourcesCfg?.priceline?.perSearchUsd ? ` (${money2(sourcesCfg.priceline.perSearchUsd)} each)` : ''
+            }.`}
           {usePriceline &&
             ` Priceline offers are for ${directMaxDays}-day rentals (Priceline prices at most 310 days; whole months are cheapest) and are compared per 30 days.`}
           {pricelineLadder.length > 0 && ` Priceline also prices ${rentalDurationsLabel(pricelineLadder)} rentals, each shown as its own deal.`}

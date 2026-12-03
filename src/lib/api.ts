@@ -612,6 +612,7 @@ export const PICKUP_FLEX_OPTIONS = [
   { days: 7, label: 'Up to 1 week later' },
   { days: 14, label: 'Up to 2 weeks later' },
   { days: 21, label: 'Up to 3 weeks later' },
+  { days: 28, label: 'Up to 4 weeks later' },
 ] as const;
 
 export function pickupFlexLabel(days: number | undefined): string {
@@ -708,8 +709,10 @@ export interface ScannerConfig {
       available: boolean;
       pausedUntil: string | null;
       secondsPerSearch: number;
-      /** Missing on backends from before Priceline moved to RapidAPI. */
+      /** Price per call past the plan's monthly calls. Missing on backends from before Priceline moved to RapidAPI. */
       perSearchUsd?: number;
+      /** Calls a month that come with the RapidAPI plan (0: not known). Missing on older backends. */
+      planCallsPerMonth?: number;
       concurrency?: number;
       maxRentalDays?: number;
       /** Shorter rental lengths a search can also price (the duration ladder). Missing on older backends. */
@@ -908,6 +911,8 @@ export interface RunEstimate {
     places?: number;
     pickupDates?: number;
     rentalLengths?: number;
+    /** Priceline: calls a month that come with the RapidAPI plan (perSearchUsd is the price past them). */
+    planCallsPerMonth?: number;
     /** Enterprise.com "whole area" mode: priced overnight after the scan. */
     overnight?: {
       branchesKnown: number | null;

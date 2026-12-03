@@ -1634,6 +1634,12 @@ table.data .num {
 .state-picker__option { grid-template-columns: 34px minmax(0, 1fr) auto; }
 .state-picker__option--plain { grid-template-columns: minmax(0, 1fr) auto; }
 .state-picker__code { font-weight: 700; color: var(--text-muted); font-size: 12.5px; }
+.state-picker__option--all { grid-template-columns: minmax(0, 1fr) auto; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--border); }
+/* All states picked: the chips scroll instead of making the form very tall. */
+.state-picker__box { max-height: 104px; overflow-y: auto; }
+.tag-picker__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tag-picker__clear { background: none; border: 0; padding: 0; color: var(--accent); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.tag-picker__clear:hover { text-decoration: underline; }
 
 /* Favorites page */
 .fav-filter { min-width: min(240px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
