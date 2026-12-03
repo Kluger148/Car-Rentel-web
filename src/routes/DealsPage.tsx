@@ -144,6 +144,9 @@ export function DealsPage() {
   const dealsQuery = useQuery({
     queryKey: ['deals', searchId, search.run ?? 'latest', latestRun?.id, latestRun?.status, search.date ?? 'any'],
     queryFn: () => api.deals(searchId, search.run, search.date),
+    // Wait for the search's details: the key holds its latest scan, so asking before they arrive
+    // would load the same deals twice (a big search takes the server many seconds each time).
+    enabled: detailQuery.isSuccess,
     // Keep the list on screen while another pickup date loads.
     placeholderData: (prev) => prev,
     staleTime: 60_000,
