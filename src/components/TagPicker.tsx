@@ -227,7 +227,7 @@ export function StatePicker(props: { label: string; value: string[]; onChange: (
     <TagPicker
       {...props}
       options={STATE_OPTIONS}
-      emptyText="Any state — type to add, or Select all"
+      emptyText="Type a state, or Select all"
       normalize={upper}
       separator={/[,\s]+/}
       selectAll
