@@ -12,11 +12,14 @@ function elapsed(since: string, now: number): string {
  */
 export function ScanProgress({
   run,
+  queuedPosition = 0,
   onStop,
   stopping = false,
   stopError = null,
 }: {
   run: Run | null;
+  /** >0 when this search is waiting its turn (another scan is running). 1 = next in line. */
+  queuedPosition?: number;
   /** Asks the server to stop the scan; finished searches are kept. Omitted = no Stop button. */
   onStop?: () => void;
   stopping?: boolean;
@@ -35,7 +38,10 @@ export function ScanProgress({
   let detail = '';
   let pct: number | null = null; // null = indeterminate
 
-  if (stopping) {
+  if (queuedPosition > 0 && !run) {
+    label = 'Waiting its turn — another scan is running. Yours starts automatically.';
+    detail = queuedPosition > 1 ? `#${queuedPosition} in line` : 'next in line';
+  } else if (stopping) {
     label = 'Stopping… the searches already running finish first (up to a minute)';
   } else if (p?.phase === 'checking') {
     label = 'Checking new places with Skyscanner…';

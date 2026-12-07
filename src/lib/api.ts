@@ -535,6 +535,11 @@ export interface SearchDetail {
   locations: SearchLocation[];
   placesInRange: number;
   runs: Run[];
+  /**
+   * Shared scan lane: one scan runs at a time for everyone. `queuePosition` is this search's place in
+   * the "Run now" line (0 = not waiting; 1 = next). Older API builds omit `scan`.
+   */
+  scan?: { running: boolean; runningSearchId: number | null; queuePosition: number };
 }
 
 /** How a search's area is entered. */
@@ -1107,7 +1112,7 @@ export const api = {
   setSchedulerEnabled: (enabled: boolean) =>
     request<Scheduler>('/api/scheduler', { method: 'PUT', body: JSON.stringify({ enabled }) }),
   estimateRun: (id: number) => request<RunEstimate>(`/api/searches/${id}/estimate`),
-  runSearch: (id: number) => post<{ started: boolean }>(`/api/searches/${id}/run`, {}),
+  runSearch: (id: number) => post<{ started: boolean; queued: boolean; position: number }>(`/api/searches/${id}/run`, {}),
   /** Books a one-time scan for an ISO time (or 'now'); null cancels the booking. */
   setSearchRunAt: (id: number, runAt: 'now' | string | null) =>
     request<SearchDetail>(`/api/searches/${id}`, { method: 'PATCH', body: JSON.stringify({ runAt }) }),

@@ -118,6 +118,8 @@ export function DealsPage() {
     // A booked scan whose time has come also polls (more slowly): it starts once any running scan ends.
     refetchInterval: (q) => {
       if (q.state.data?.runs[0]?.status === 'running' || awaitingNewerThan !== null) return 2_000;
+      // Waiting its turn behind another scan: keep checking so it switches to "scanning" when it starts.
+      if ((q.state.data?.scan?.queuePosition ?? 0) > 0) return 5_000;
       const runAt = q.state.data?.search.runAt;
       return runAt && new Date(runAt).getTime() <= Date.now() + 60_000 ? 15_000 : false;
     },
@@ -250,7 +252,10 @@ export function DealsPage() {
     document.querySelector('section[aria-label="Deals"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const s = detailQuery.data?.search;
-  const running = latestRun?.status === 'running' || runNow.isPending || awaitingNewerThan !== null;
+  // This search is waiting its turn behind another scan (one scan runs at a time for everyone).
+  const queuedPosition = detailQuery.data?.scan?.queuePosition ?? 0;
+  const queued = queuedPosition > 0;
+  const running = latestRun?.status === 'running' || runNow.isPending || awaitingNewerThan !== null || queued;
 
   // The saved search's dates already point at its next scan; the deals shown are from an earlier one.
   const shownRun = detailQuery.data?.runs.find((r) => r.id === dealsQuery.data?.runId);
@@ -318,7 +323,9 @@ export function DealsPage() {
   const meta = s
     ? `${s.searchBy === 'address' ? `${s.radiusMiles} mi from customer` : s.zip ? `${s.zip} · ${s.radiusMiles} mi` : s.states.join(', ')} · ${shortDate(shownPickup ?? s.pickupDate)}`
     : undefined;
-  const stripText = running
+  const stripText = queued
+    ? 'Queued…'
+    : running
     ? 'Scanning…'
     : dealsQuery.data
       ? `Scanned ${relativeTime(dealsQuery.data.runStartedAt)} · ${allDeals.length} ${allDeals.length === 1 ? 'deal' : 'deals'}`
@@ -410,7 +417,7 @@ export function DealsPage() {
             <span className="scan-strip__text">{stripText}</span>
           )}
           <button type="button" className="btn btn--primary btn--sm" disabled={running} onClick={openRunDialog}>
-            {running ? 'Scanning…' : 'Run now'}
+            {queued ? 'Queued…' : running ? 'Scanning…' : 'Run now'}
           </button>
         </div>
 
@@ -524,7 +531,7 @@ export function DealsPage() {
               </button>
             )}
             <button type="button" className="btn btn--primary" disabled={running} onClick={openRunDialog}>
-              {running ? 'Scanning…' : 'Run now'}
+              {queued ? 'Queued…' : running ? 'Scanning…' : 'Run now'}
             </button>
             {/* Desktop only (CSS): folds the card to one row; Run now stays. */}
             <button
@@ -557,6 +564,7 @@ export function DealsPage() {
         {running && (
           <ScanProgress
             run={latestRun?.status === 'running' ? latestRun : null}
+            queuedPosition={queuedPosition}
             onStop={() => stopScan.mutate()}
             stopping={stopScan.isSuccess && latestRun?.status === 'running'}
             stopError={stopScan.isError ? stopScan.error.message : null}
