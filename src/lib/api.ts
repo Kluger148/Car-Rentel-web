@@ -918,6 +918,8 @@ export interface RunEstimate {
     rentalLengths?: number;
     /** Priceline: calls a month that come with the RapidAPI plan (perSearchUsd is the price past them). */
     planCallsPerMonth?: number;
+    /** Priceline: calls still left on the plan this month (absent on older backends / before any call). */
+    planCallsLeft?: number;
     /** Enterprise.com "whole area" mode: priced overnight after the scan. */
     overnight?: {
       branchesKnown: number | null;

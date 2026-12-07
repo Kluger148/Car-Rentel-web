@@ -248,6 +248,16 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
                 Priceline: {(pricelinePlan.planCallsPerMonth ?? 0).toLocaleString('en-US')} calls a month come with the
                 RapidAPI plan; only calls past them cost {usd(pricelinePlan.perSearchUsd)} each, so the Priceline figure is
                 the most this scan can add.
+                {pricelinePlan.planCallsLeft !== undefined && (
+                  <> About {pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left this month.</>
+                )}
+              </p>
+            )}
+            {pricelinePlan?.planCallsLeft !== undefined && pricelinePlan.searches > pricelinePlan.planCallsLeft && (
+              <p className="cost-estimate__warn" role="alert">
+                <AlertIcon size={14} /> This scan makes about {pricelinePlan.searches.toLocaleString('en-US')} Priceline
+                calls but only {pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left on the plan this month; the
+                rest are billed {usd(pricelinePlan.perSearchUsd)} each.
               </p>
             )}
 
