@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { Link, Outlet, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { auth } from '../lib/api';
 import { AskChatProvider } from '../lib/askChat';
@@ -73,7 +73,24 @@ export function Layout() {
   const { theme, toggle } = useTheme();
   const session = useSession();
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const href = useRouterState({ select: (s) => s.location.href });
+  const redirectParam = useRouterState({ select: (s) => (s.location.search as { redirect?: string }).redirect });
+
+  // Keep the address bar in step with whether anyone is signed in: signing out moves the URL to
+  // /login (and remembers where to return), and signing back in returns there. Only an internal
+  // path is trusted as a return target, so the redirect cannot point the app off-site.
+  const onLogin = pathname === '/login';
+  const returnTo = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.startsWith('/login') ? redirectParam : '/';
+  useEffect(() => {
+    if (!session && !onLogin) {
+      void navigate({ to: '/login', search: { redirect: href }, replace: true });
+    } else if (session && onLogin) {
+      router.history.replace(returnTo);
+    }
+  }, [session, onLogin, href, returnTo, navigate, router]);
 
   const themeButton = (
     <button
@@ -86,7 +103,10 @@ export function Layout() {
     </button>
   );
 
+  // Signed out: the sign-in form, whatever the URL (the effect above moves the URL to /login).
   if (!session) return <LoginPage />;
+  // Signed in but still on /login: the effect is about to send us back; render nothing meanwhile.
+  if (onLogin) return null;
 
   const signOut = () => {
     auth.set(null);

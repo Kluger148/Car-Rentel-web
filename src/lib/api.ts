@@ -317,6 +317,10 @@ export interface Suggestion {
 }
 
 export interface DealsResponse {
+  /** True while the server is still building this scan's deal list (a very large scan): poll again. */
+  building?: boolean;
+  /** Set when the last build attempt failed; the server starts a fresh one on the next poll. */
+  buildError?: string | null;
   /** How the total is labelled (from the one-time check of booking links). */
   priceNote: string;
   savedSearchId: number;

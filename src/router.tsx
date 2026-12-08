@@ -171,6 +171,19 @@ const askRoute = createRoute({
   component: AskPage,
 });
 
+/**
+ * The sign-in page's own URL. Signed out, the Layout shows the sign-in form here (and redirects any
+ * other page to it); `?redirect=` remembers where to return after signing back in. The component is
+ * empty on purpose: the Layout renders the form while there is no session, and redirects away once
+ * there is one.
+ */
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: () => null,
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({ redirect: asString(search.redirect) }),
+});
+
 const routeTree = rootRoute.addChildren([
   searchesRoute,
   dealsRoute,
@@ -180,6 +193,7 @@ const routeTree = rootRoute.addChildren([
   profileRoute,
   accountRoute,
   askRoute,
+  loginRoute,
 ]);
 
 export const router = createRouter({

@@ -152,6 +152,8 @@ export function DealsPage() {
     // Keep the list on screen while another pickup date loads.
     placeholderData: (prev) => prev,
     staleTime: 60_000,
+    // A very large scan's deal list is built in the background: keep polling until it is ready.
+    refetchInterval: (q) => (q.state.data?.building ? 2_000 : false),
   });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -223,6 +225,9 @@ export function DealsPage() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['favourites'] }),
   });
 
+  // A very large scan's deal list is still being built on the server: show "preparing" and poll.
+  const building = dealsQuery.data?.building === true;
+  const buildFailed = building && !!dealsQuery.data?.buildError;
   const allDeals = dealsQuery.data?.deals ?? NO_DEALS;
   const facets = useMemo(() => buildFacets(allDeals), [allDeals]);
   const visible = useMemo(() => applyFilters(allDeals, filters), [allDeals, filters]);
@@ -327,6 +332,8 @@ export function DealsPage() {
     ? 'Queued…'
     : running
     ? 'Scanning…'
+    : building
+    ? 'Preparing deals…'
     : dealsQuery.data
       ? `Scanned ${relativeTime(dealsQuery.data.runStartedAt)} · ${allDeals.length} ${allDeals.length === 1 ? 'deal' : 'deals'}`
       : dealsQuery.data === null
@@ -336,8 +343,8 @@ export function DealsPage() {
   // The two passive warnings (part-area scan, old prices). Phones fold them into the status line,
   // which turns amber and opens them on tap; wider screens show them in full as before.
   const partialRun =
-    !running && !!dealsQuery.data && (dealsQuery.data.runStatus === 'stopped' || dealsQuery.data.runStatus === 'interrupted');
-  const staleShown = stale && !running && !!dealsQuery.data;
+    !running && !building && !!dealsQuery.data && (dealsQuery.data.runStatus === 'stopped' || dealsQuery.data.runStatus === 'interrupted');
+  const staleShown = stale && !running && !building && !!dealsQuery.data;
   const noticeCount = Number(partialRun) + Number(staleShown);
   const [noticesOpen, setNoticesOpen] = useState(false);
   // Desktop: the search's settings card can fold to one row; the choice is remembered in this browser.
@@ -772,8 +779,8 @@ export function DealsPage() {
             <div className="card results__head">
               <div>
                 <div className="results__count">
-                  {dealsQuery.isPending ? 'Loading deals…' : `${visible.length} deals`}
-                  {!dealsQuery.isPending && visible.length !== allDeals.length && (
+                  {dealsQuery.isPending ? 'Loading deals…' : building ? 'Preparing deals…' : `${visible.length} deals`}
+                  {!dealsQuery.isPending && !building && visible.length !== allDeals.length && (
                     <span className="results__sub"> of {allDeals.length}</span>
                   )}
                   {/* Phones only: the scan in short, under the count (full date and time in the ⋯ sheet). */}
@@ -828,11 +835,22 @@ export function DealsPage() {
               </div>
             </div>
 
-            {dealsQuery.isPending && <DealSkeleton />}
+            {building && (
+              <div className="card state">
+                <h2>Preparing deals…</h2>
+                <p>
+                  {buildFailed
+                    ? 'Building this scan’s deal list ran into a problem; the server is trying again. This page will update on its own.'
+                    : 'This is a large scan, so the server is building its deal list. This page will update on its own in a few moments.'}
+                </p>
+              </div>
+            )}
+
+            {(dealsQuery.isPending || building) && <DealSkeleton />}
 
             {dealsQuery.isError && <ErrorState error={dealsQuery.error} onRetry={() => void dealsQuery.refetch()} />}
 
-            {!dealsQuery.isPending && !dealsQuery.isError && dealsQuery.data === null && (
+            {!dealsQuery.isPending && !building && !dealsQuery.isError && dealsQuery.data === null && (
               <div className="card state">
                 <h2>{running ? 'Scanning Skyscanner…' : 'No scan yet'}</h2>
                 <p>
@@ -843,9 +861,9 @@ export function DealsPage() {
               </div>
             )}
 
-            {dealsQuery.data && visible.length === 0 && allDeals.length > 0 && <NoMatchesState onReset={resetFilters} />}
+            {dealsQuery.data && !building && visible.length === 0 && allDeals.length > 0 && <NoMatchesState onReset={resetFilters} />}
 
-            {dealsQuery.data && allDeals.length === 0 && (
+            {dealsQuery.data && !building && allDeals.length === 0 && (
               <div className="card state">
                 <h2>No offers in this scan</h2>
                 <p>Skyscanner returned no 330-day offers for these places. Check the scan warning above.</p>
