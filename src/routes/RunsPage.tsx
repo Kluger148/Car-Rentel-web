@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState } from '../components/States';
 import { OvernightStatus } from '../components/OvernightStatus';
 import { AlertIcon, CalendarIcon, ExternalIcon, PinIcon, SearchIcon } from '../components/icons';
-import { RUN_STATUSES, api, type DealChangeType, type Run, type RunFilters, type RunRange, type RunStatus } from '../lib/api';
+import { RUN_STATUSES, api, type DealChangeType, type Run, type RunFilters, type RunRange, type RunStatus, type RapidApiUsage } from '../lib/api';
 import type { RunsSearch } from '../router';
 import { CHANGE_LABEL, STATUS_LABEL, dateTime, money, relativeTime } from '../lib/format';
 
@@ -73,6 +73,25 @@ function ChangeBadges({ meta }: { meta: Run['meta'] }) {
             {CHANGE_LABEL[t]} {changes[t]}
           </span>
         ))}
+    </div>
+  );
+}
+
+/**
+ * A scan's Priceline calls on the RapidAPI plan: what the calls past the plan's monthly calls added
+ * to the RapidAPI bill (billed apart from Apify, so not in the scan's cost).
+ */
+function RapidApiMetric({ usage }: { usage: RapidApiUsage }) {
+  const title =
+    `${usage.calls.toLocaleString('en-US')} Priceline calls; ${usage.overPlanCalls.toLocaleString('en-US')} of them ` +
+    `came after the RapidAPI plan's calls for the month were used up, at ${money(usage.pricePerCallUsd, 'USD', 3)} each.`;
+  return (
+    <div className="run-metric" title={title}>
+      <b>{money(usage.extraUsd, 'USD', 2)}</b> RapidAPI extra
+      <span className="muted">
+        {' '}
+        · {usage.overPlanCalls.toLocaleString('en-US')} of {usage.calls.toLocaleString('en-US')} calls past the plan
+      </span>
     </div>
   );
 }
@@ -220,6 +239,13 @@ export function RunsPage() {
             value={money(summary.costUsd, "USD", 2)}
             hint={`${summary.total.toLocaleString('en-US')} scans ${filtered ? 'match' : 'recorded'}`}
           />
+          {(summary.rapidApiUsd ?? 0) > 0 && (
+            <Stat
+              label="RapidAPI extra"
+              value={money(summary.rapidApiUsd ?? 0, "USD", 2)}
+              hint="Priceline calls past the plan, billed apart"
+            />
+          )}
         </div>
       )}
 
@@ -289,8 +315,9 @@ export function RunsPage() {
                     <b>{run.quotesCount.toLocaleString('en-US')}</b> offers
                   </div>
                   <div className="run-metric">
-                    <b>{money(run.costUsd, "USD", 2)}</b> cost
+                    <b>{money(run.costUsd, "USD", 2)}</b> {run.meta?.rapidApi ? 'Apify cost' : 'cost'}
                   </div>
+                  {run.meta?.rapidApi && <RapidApiMetric usage={run.meta.rapidApi} />}
                 </div>
                 <ChangeBadges meta={run.meta} />
               </div>

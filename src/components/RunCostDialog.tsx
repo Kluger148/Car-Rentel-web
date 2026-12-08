@@ -248,16 +248,34 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
                 Priceline: {(pricelinePlan.planCallsPerMonth ?? 0).toLocaleString('en-US')} calls a month come with the
                 RapidAPI plan; only calls past them cost {usd(pricelinePlan.perSearchUsd)} each, so the Priceline figure is
                 the most this scan can add.
-                {pricelinePlan.planCallsLeft !== undefined && (
-                  <> About {pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left this month.</>
-                )}
+                {pricelinePlan.planCallsLeft !== undefined &&
+                  (pricelinePlan.planCallsLeft > 0 ? (
+                    <> About {pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left this month.</>
+                  ) : (
+                    <>
+                      {' '}This month's plan calls are used up
+                      {pricelinePlan.planCallsLeft < 0 &&
+                        ` (${(-pricelinePlan.planCallsLeft).toLocaleString('en-US')} calls past it so far)`}
+                      , so every call is billed.
+                    </>
+                  ))}
               </p>
             )}
             {pricelinePlan?.planCallsLeft !== undefined && pricelinePlan.searches > pricelinePlan.planCallsLeft && (
               <p className="cost-estimate__warn" role="alert">
                 <AlertIcon size={14} /> This scan makes about {pricelinePlan.searches.toLocaleString('en-US')} Priceline
-                calls but only {pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left on the plan this month; the
-                rest are billed {usd(pricelinePlan.perSearchUsd)} each.
+                calls
+                {pricelinePlan.planCallsLeft > 0
+                  ? ` but only ${pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left on the plan this month; the rest are`
+                  : ' and the plan has none left this month; they are all'}{' '}
+                billed {usd(pricelinePlan.perSearchUsd)} each
+                {pricelinePlan.extraUsd !== undefined ? (
+                  <>
+                    : about <b>{usd(pricelinePlan.extraUsd)}</b> extra on the RapidAPI bill.
+                  </>
+                ) : (
+                  '.'
+                )}
               </p>
             )}
 

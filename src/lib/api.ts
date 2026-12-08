@@ -479,8 +479,24 @@ export interface Run {
     rentalDays?: number;
     /** When a data clean-up deleted this scan's offers (Account settings, "Stored data"). */
     oldOffersDeletedAt?: string;
+    /** Priceline calls on the RapidAPI plan; those past the plan's monthly calls are billed (extraUsd), apart from costUsd. */
+    rapidApi?: RapidApiUsage;
     [key: string]: unknown;
   } | null;
+}
+
+/** A scan's Priceline calls on the RapidAPI plan (run meta `rapidApi`). */
+export interface RapidApiUsage {
+  calls: number;
+  /** Calls made after the plan's monthly calls were used up: these are billed. */
+  overPlanCalls: number;
+  /** overPlanCalls × pricePerCallUsd. */
+  extraUsd: number;
+  pricePerCallUsd: number;
+  /** Calls left on the plan after the scan's last call (below zero once past it). */
+  planCallsLeft: number | null;
+  planCallsLimit: number | null;
+  planResetsAt: string | null;
 }
 
 export interface RunDetail extends Run {
@@ -658,6 +674,8 @@ export function intervalLabel(days: number | undefined): string {
 export interface RunsSummary {
   total: number;
   costUsd: number;
+  /** Priceline calls past the RapidAPI plan, billed apart from Apify. Missing on older backends. */
+  rapidApiUsd?: number;
   /** Most recent completed scan among them. */
   latest: Run | null;
 }
@@ -928,8 +946,10 @@ export interface RunEstimate {
     rentalLengths?: number;
     /** Priceline: calls a month that come with the RapidAPI plan (perSearchUsd is the price past them). */
     planCallsPerMonth?: number;
-    /** Priceline: calls still left on the plan this month (absent on older backends / before any call). */
+    /** Priceline: calls still left on the plan this month, below zero once past it (absent on older backends / when unknown). */
     planCallsLeft?: number;
+    /** Priceline: what this scan would add to the RapidAPI bill (only calls past the plan). Absent when unknown. */
+    extraUsd?: number;
     /** Enterprise.com "whole area" mode: priced overnight after the scan. */
     overnight?: {
       branchesKnown: number | null;
