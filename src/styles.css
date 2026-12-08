@@ -1474,6 +1474,8 @@ table.data .num {
 .dc-offer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .dc-offer:last-child { border-bottom: 0; }
 .dc-offer__price { font-variant-numeric: tabular-nums; text-align: right; }
+/* "The 10 cheapest of 1,284 deals": one line across the row, not a three-column offer. */
+.dc-offer--more { display: block; font-size: 13px; }
 /* Tablets: photo beside the details, price row underneath with its buttons on the right. */
 @media (max-width: 900px) {
   .dc { grid-template-columns: 200px minmax(0, 1fr); }

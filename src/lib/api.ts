@@ -208,14 +208,20 @@ export interface Deal {
   transmission: 'Automatic' | 'Manual' | null;
   /** Body style from the Skyscanner vehicle code ("4-5 door", "SUV"), which tells similar cards apart. */
   bodyStyle: string | null;
-  /** Every booking provider's offer for this car, cheapest first. */
+  /** The car's cheapest offers by total (the server lists at most 10); `offerCount` is how many it has. */
   offers: DealOffer[];
+  /** How many offers the car has in all (one per site, booking provider and pickup place). Missing on older backends. */
+  offerCount?: number;
+  /** Every site with an offer for this car. Missing on older backends (use the offers' sites). */
+  sources?: OfferSource[];
   /** The site the cheapest offer came from. Missing on older backends. */
   source?: OfferSource;
   /** How this deal's total is labelled, by its site. Missing on older backends (use the list's). */
   priceNote?: string;
-  /** Every pickup place this same car is offered from. */
+  /** Pickup places this same car is offered from (the server names at most 10); `placeCount` is how many. */
   places: string[];
+  /** How many pickup places the car is offered from in all. Missing on older backends. */
+  placeCount?: number;
   /** True when the signed-in user has shortlisted this deal. */
   favourite: boolean;
   /** The branch's address is only the area's name (Skyscanner), not a street address. Missing on older backends. */

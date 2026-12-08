@@ -27,6 +27,9 @@ import {
 } from './icons';
 import { HeartIcon } from './icons';
 
+/** A whole number with thousands separators ("1,284"). */
+const count = (n: number) => n.toLocaleString('en-US');
+
 /** Skyscanner's rental conditions as short, readable phrases. */
 function conditionList(c: Record<string, unknown>): string[] {
   const out: string[] = [];
@@ -113,12 +116,18 @@ export function DealCard({
   const pickupType = typeof deal.conditions.pickupType === 'string' ? cap(deal.conditions.pickupType) : null;
   const best = deal.offers[0];
   const offers = deal.offers.length > 0 ? deal.offers : [];
+  // The listed offers and places are only the cheapest few; the counts cover all of them.
+  const offerCount = Math.max(deal.offerCount ?? 0, offers.length);
+  const placeCount = Math.max(deal.placeCount ?? 0, deal.places.length);
   // Site tags only where they tell something: offers from a site other than Skyscanner, or from more than one.
-  const offerSources = new Set(offers.map((o) => o.source ?? 'Skyscanner'));
+  const offerSources = new Set(deal.sources?.length ? deal.sources : offers.map((o) => o.source ?? 'Skyscanner'));
   const showSources = offerSources.size > 1 || !offerSources.has('Skyscanner');
   const pickupName = deal.pickupLocationName ?? deal.locationName;
   // Same rule as the "Same car also at" row: only when the car is offered from more than one place.
-  const otherPlaces = deal.places.length > 1 ? deal.places.filter((p) => p !== pickupName) : [];
+  const namedOthers = placeCount > 1 ? deal.places.filter((p) => p !== pickupName) : [];
+  // Places the server did not name: all others minus the ones listed.
+  const unnamedPlaces = Math.max(0, placeCount - 1 - namedOthers.length);
+  const otherPlaces = unnamedPlaces > 0 ? [...namedOthers, `and ${count(unnamedPlaces)} more`] : namedOthers;
   const showDelta = !!deal.previousPrice && (isDrop || isRise) && delta !== null;
   // Drive from the customer address: "6.8 mi · 12 min"; empty without an address.
   const drive = driveLabel(deal.driveMiles, deal.driveMinutes, deal.driveApprox);
@@ -248,13 +257,10 @@ export function DealCard({
             </div>
           </div>
         </div>
-        {deal.places.length > 1 && (
+        {otherPlaces.length > 0 && (
           <div className="dc-place">
             <PinIcon size={15} />
-            <ClampedText
-              className="dc-muted"
-              text={`Same car also at ${deal.places.filter((p) => p !== (deal.pickupLocationName ?? deal.locationName)).join(' · ')}`}
-            />
+            <ClampedText className="dc-muted" text={`Same car also at ${otherPlaces.join(' · ')}`} />
           </div>
         )}
         <div className="dc-place">
@@ -310,13 +316,13 @@ export function DealCard({
           {offers.length > 1 ? (
             <>
               <span className="dc-count">
-                {offers.length} deals from {money(offers[0].totalPrice, deal.currency)}
-                {deal.places.length > 1 && ` · ${deal.places.length} locations`}
+                {count(offerCount)} deals from {money(offers[0].totalPrice, deal.currency)}
+                {placeCount > 1 && ` · ${count(placeCount)} locations`}
               </span>
               <button type="button" className="btn btn--primary dc-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
                 <span className="dc-m-hide">{open ? 'Hide deals' : 'Show deals'}</span>
                 {/* Phones only: the count on the button, since the count line is folded there. */}
-                <span className="dc-m-show">{offers.length} deals</span> {open ? '▴' : '▾'}
+                <span className="dc-m-show">{count(offerCount)} deals</span> {open ? '▴' : '▾'}
               </button>
             </>
           ) : (
@@ -397,8 +403,8 @@ export function DealCard({
             Cheapest offer · {money(deal.monthlyRate, deal.currency)} avg per 30 days ·{' '}
             {money(deal.totalPrice, deal.currency)} for {deal.durationDays} days
             {showDelta && ` · was ${money(deal.previousPrice, deal.currency)}`}
-            {offers.length > 1 && ` · ${offers.length} deals from ${money(offers[0].totalPrice, deal.currency)}`}
-            {deal.places.length > 1 && ` · ${deal.places.length} locations`}
+            {offers.length > 1 && ` · ${count(offerCount)} deals from ${money(offers[0].totalPrice, deal.currency)}`}
+            {placeCount > 1 && ` · ${count(placeCount)} locations`}
             {(deal.priceNote ?? priceNote) && <span className="dc-note"> · {deal.priceNote ?? priceNote}</span>}
           </dd>
         </div>
@@ -436,6 +442,15 @@ export function DealCard({
               </a>
             </li>
           ))}
+          {offerCount > offers.length && (
+            <li className="dc-offer dc-offer--more dc-muted">
+              The {offers.length} cheapest of {count(offerCount)} deals for this car.{' '}
+              <Link className="link-quiet" to="/deal/$fingerprint" params={{ fingerprint: deal.fingerprint }}>
+                Price history
+              </Link>{' '}
+              lists more of its offers.
+            </li>
+          )}
         </ul>
       )}
     </li>

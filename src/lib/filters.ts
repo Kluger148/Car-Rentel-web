@@ -50,6 +50,8 @@ const num = (s: string): number => Number.parseFloat(s);
 
 /** Every site a deal is offered on; offers from older backends count as Skyscanner. */
 export function dealSources(d: Deal): string[] {
+  // The server counts the sites over all the car's offers; the listed offers are only the cheapest few.
+  if (d.sources && d.sources.length > 0) return [...d.sources];
   const found = new Set(d.offers.map((o) => o.source ?? 'Skyscanner'));
   if (found.size === 0) found.add(d.source ?? 'Skyscanner');
   return [...found];
