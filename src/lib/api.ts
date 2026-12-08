@@ -497,8 +497,6 @@ export interface RapidApiUsage {
   extraUsd: number;
   /** Calls with no answer in time: RapidAPI may have billed them, not in extraUsd. */
   timedOutCalls?: number;
-  /** Check: calls the RapidAPI key made while the scan ran, from RapidAPI's own count (more than calls: something else used the key). */
-  keyCalls?: number | null;
   pricePerCallUsd: number;
   /** Calls left on the plan after the scan's last call (below zero once past it). */
   planCallsLeft: number | null;
