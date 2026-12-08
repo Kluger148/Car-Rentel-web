@@ -487,11 +487,18 @@ export interface Run {
 
 /** A scan's Priceline calls on the RapidAPI plan (run meta `rapidApi`). */
 export interface RapidApiUsage {
+  /** Priceline searches the scan finished. Missing on scans from before 8 Dec 2026 (late). */
+  searches?: number;
+  /** Calls RapidAPI counts (a search makes one, plus its nearby airports once per dates). */
   calls: number;
   /** Calls made after the plan's monthly calls were used up: these are billed. */
   overPlanCalls: number;
   /** overPlanCalls × pricePerCallUsd. */
   extraUsd: number;
+  /** Calls with no answer in time: RapidAPI may have billed them, not in extraUsd. */
+  timedOutCalls?: number;
+  /** Check: calls the RapidAPI key made while the scan ran, from RapidAPI's own count (more than calls: something else used the key). */
+  keyCalls?: number | null;
   pricePerCallUsd: number;
   /** Calls left on the plan after the scan's last call (below zero once past it). */
   planCallsLeft: number | null;
@@ -950,6 +957,8 @@ export interface RunEstimate {
     planCallsLeft?: number;
     /** Priceline: what this scan would add to the RapidAPI bill (only calls past the plan). Absent when unknown. */
     extraUsd?: number;
+    /** Priceline: calls the scan would make (searches plus nearby airports, from the last scan). */
+    calls?: number;
     /** Enterprise.com "whole area" mode: priced overnight after the scan. */
     overnight?: {
       branchesKnown: number | null;

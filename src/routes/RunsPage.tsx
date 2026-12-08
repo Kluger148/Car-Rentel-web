@@ -82,9 +82,20 @@ function ChangeBadges({ meta }: { meta: Run['meta'] }) {
  * to the RapidAPI bill (billed apart from Apify, so not in the scan's cost).
  */
 function RapidApiMetric({ usage }: { usage: RapidApiUsage }) {
-  const title =
-    `${usage.calls.toLocaleString('en-US')} Priceline calls; ${usage.overPlanCalls.toLocaleString('en-US')} of them ` +
-    `came after the RapidAPI plan's calls for the month were used up, at ${money(usage.pricePerCallUsd, 'USD', 3)} each.`;
+  const n = (v: number) => v.toLocaleString('en-US');
+  const timedOut = usage.timedOutCalls ?? 0;
+  const otherUse = usage.keyCalls != null && usage.keyCalls > usage.calls ? usage.keyCalls - usage.calls : 0;
+  const title = [
+    `${n(usage.calls)} Priceline calls; ${n(usage.overPlanCalls)} of them came after the RapidAPI plan's calls for ` +
+      `the month were used up, at ${money(usage.pricePerCallUsd, 'USD', 3)} each.`,
+    timedOut > 0
+      ? `${n(timedOut)} more got no answer in time; RapidAPI may have billed them too (up to ` +
+        `${money(timedOut * usage.pricePerCallUsd, 'USD', 2)} more).`
+      : null,
+    otherUse > 0 ? `The RapidAPI key made ${n(usage.keyCalls ?? 0)} calls while this scan ran: ${n(otherUse)} by something else.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div className="run-metric" title={title}>
       <b>{money(usage.extraUsd, 'USD', 2)}</b> RapidAPI extra

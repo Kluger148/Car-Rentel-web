@@ -261,10 +261,11 @@ export function RunCostDialog({ searchId, open, onClose, onConfirm }: Props) {
                   ))}
               </p>
             )}
-            {pricelinePlan?.planCallsLeft !== undefined && pricelinePlan.searches > pricelinePlan.planCallsLeft && (
+            {pricelinePlan?.planCallsLeft !== undefined &&
+              (pricelinePlan.calls ?? pricelinePlan.searches) > pricelinePlan.planCallsLeft && (
               <p className="cost-estimate__warn" role="alert">
-                <AlertIcon size={14} /> This scan makes about {pricelinePlan.searches.toLocaleString('en-US')} Priceline
-                calls
+                <AlertIcon size={14} /> This scan makes about{' '}
+                {(pricelinePlan.calls ?? pricelinePlan.searches).toLocaleString('en-US')} Priceline calls
                 {pricelinePlan.planCallsLeft > 0
                   ? ` but only ${pricelinePlan.planCallsLeft.toLocaleString('en-US')} are left on the plan this month; the rest are`
                   : ' and the plan has none left this month; they are all'}{' '}
