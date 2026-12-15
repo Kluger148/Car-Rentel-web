@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { sourceClass, type Deal } from '../lib/api';
+import { carModelOf } from '../lib/carType';
 import {
   CHANGE_LABEL,
   dateRange,
@@ -94,13 +95,17 @@ export function DealCard({
   priceNote,
   onToggleFavourite,
   compareNote,
+  onPickModel,
 }: {
   deal: Deal;
   priceNote?: string;
   onToggleFavourite?: (deal: Deal) => void;
   /** A cheaper deal past the drive-time limit: "$343 less, 56 min further". */
   compareNote?: string;
+  /** Clicking the car's name shows only this model's deals (carModelOf's key). Without it the name is plain text. */
+  onPickModel?: (modelKey: string) => void;
 }) {
+  const model = onPickModel ? carModelOf(deal) : null;
   const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   // Phones only: the compact card keeps the secondary facts under "Details".
@@ -183,7 +188,20 @@ export function DealCard({
           {deal.underTarget && <span className="badge badge--new">At or under target</span>}
           {compareNote && <span className="badge badge--compare">{compareNote}</span>}
         </div>
-        <h3 className="dc-title">{deal.vehicleName}</h3>
+        <h3 className="dc-title">
+          {model && onPickModel ? (
+            <button
+              type="button"
+              className="dc-title__link"
+              title={`Show only ${model.label} deals`}
+              onClick={() => onPickModel(model.key)}
+            >
+              {deal.vehicleName}
+            </button>
+          ) : (
+            deal.vehicleName
+          )}
+        </h3>
         <p className="dc-sub">
           or similar {deal.category.toLowerCase()}
           {/* Phones only: the company beside the category (the photo is a small thumbnail there). */}

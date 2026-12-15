@@ -108,6 +108,15 @@ export function DealsPage() {
     [filters, navigate, search.run],
   );
 
+  // A deal card's car name: show only that model's deals, from the top of the list.
+  const pickModel = useCallback(
+    (modelKey: string) => {
+      patchFilters({ models: [modelKey] });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [patchFilters],
+  );
+
   const resetFilters = useCallback(() => {
     void navigate({ search: { run: search.run }, replace: true, resetScroll: false });
   }, [navigate, search.run]);
@@ -896,6 +905,7 @@ export function DealsPage() {
                     deal={deal}
                     priceNote={dealsQuery.data?.priceNote}
                     onToggleFavourite={(d) => toggleFavourite.mutate(d)}
+                    onPickModel={pickModel}
                   />
                 ))}
               </ul>
@@ -929,6 +939,7 @@ export function DealsPage() {
                       deal={deal}
                       priceNote={dealsQuery.data?.priceNote}
                       onToggleFavourite={(d) => toggleFavourite.mutate(d)}
+                    onPickModel={pickModel}
                       compareNote={`${money(Number(cheapestWithin.monthlyRate) - Number(deal.monthlyRate), deal.currency)} less, ${minutesLabel(
                         (deal.driveMinutes ?? 0) - (cheapestWithin.driveMinutes ?? 0),
                       )} further`}

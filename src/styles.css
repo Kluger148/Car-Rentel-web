@@ -1550,6 +1550,22 @@ table.data .num {
 .dc-company { position: absolute; left: 12px; bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px 8px; font-size: 12px; font-weight: 600; }
 .dc-main { padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
 .dc-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; }
+/* The car's name as a link: shows only this model's deals (as priceline.com's car name does). */
+.dc-title__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.dc-title__link:hover, .dc-title__link:focus-visible { color: var(--accent); text-decoration-color: var(--accent); outline: none; }
 .dc-sub { margin: -4px 0 0; color: var(--text-muted); font-size: 14px; }
 .dc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dc-chip { display: inline-flex; align-items: center; gap: 5px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px 8px; font-size: 12.5px; }
