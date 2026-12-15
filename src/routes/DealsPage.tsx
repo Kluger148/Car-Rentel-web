@@ -8,6 +8,7 @@ import { RunCostDialog } from '../components/RunCostDialog';
 import { RunLaterDialog } from '../components/RunLaterDialog';
 import { ScanProgress } from '../components/ScanProgress';
 import { SearchPanel } from '../components/SearchPanel';
+import { CarLoader } from '../components/CarLoader';
 import { DealSkeleton, ErrorState, NoMatchesState, SearchUnavailableState } from '../components/States';
 import { OvernightStatus } from '../components/OvernightStatus';
 import { AlertIcon, ClockIcon, CloseIcon, HeartIcon, PinIcon } from '../components/icons';
@@ -853,17 +854,17 @@ export function DealsPage() {
             </div>
 
             {building && (
-              <div className="card state">
-                <h2>Preparing deals…</h2>
-                <p>
-                  {buildFailed
-                    ? 'Building this scan’s deal list ran into a problem; the server is trying again. This page will update on its own.'
-                    : 'This is a large scan, so the server is building its deal list. This page will update on its own in a few moments.'}
-                </p>
-              </div>
+              <CarLoader
+                title="Preparing deals…"
+                note={
+                  buildFailed
+                    ? 'Building this scan’s deal list ran into a problem; the server is trying again'
+                    : 'A large scan takes a little longer the first time'
+                }
+              />
             )}
 
-            {(dealsQuery.isPending || building) && <DealSkeleton />}
+            {dealsQuery.isPending && <DealSkeleton />}
 
             {dealsQuery.isError && <ErrorState error={dealsQuery.error} onRetry={() => void dealsQuery.refetch()} />}
 

@@ -1096,6 +1096,66 @@ input[type='range'] {
   }
 }
 
+/* ----------------------- Car loader ("Preparing deals") ----------------------- */
+.car-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 24px 26px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    var(--surface);
+}
+.car-loader__scene { width: min(420px, 100%); height: auto; margin-bottom: 4px; }
+.car-loader__title { margin: 0; font-size: 19px; }
+.car-loader__step { margin: 0; min-height: 1.5em; color: var(--text-muted); font-size: 14.5px; animation: cl-fade 0.4s ease both; }
+.car-loader__note { margin: 4px 0 0; color: var(--text-faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.car-loader__dots { display: flex; gap: 6px; margin-top: 2px; }
+.car-loader__dots span { width: 22px; height: 4px; border-radius: 999px; background: var(--border); transition: background 0.4s ease; }
+.car-loader__dots span.is-on { background: linear-gradient(90deg, #38bdf8, #6366f1); }
+
+.car-loader__road { stroke: var(--border-strong, var(--border)); stroke-width: 3; stroke-linecap: round; }
+.car-loader__lane { stroke: var(--text-faint); stroke-width: 2; stroke-dasharray: 16 16; opacity: 0.6; animation: cl-road 0.5s linear infinite; }
+.car-loader__glass { fill: #e0f2fe; opacity: 0.88; }
+.car-loader__tyre { fill: #0f172a; stroke: #334155; stroke-width: 2; }
+.car-loader__rim { fill: #cbd5e1; }
+.car-loader__spokes { stroke: #475569; stroke-width: 2.5; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: cl-spin 0.45s linear infinite; }
+.car-loader__body { animation: cl-bob 0.6s ease-in-out infinite alternate; }
+.car-loader__beam { animation: cl-beam 1.6s ease-in-out infinite; }
+.car-loader__speed { stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+.car-loader__speed line { animation: cl-speed 0.9s linear infinite; }
+.car-loader__speed line:nth-child(2) { animation-delay: -0.3s; }
+.car-loader__speed line:nth-child(3) { animation-delay: -0.6s; }
+.car-loader__pin { fill: color-mix(in srgb, var(--accent) 55%, transparent); animation: cl-pin 4.5s linear infinite; }
+.car-loader__pin-dot { fill: var(--surface); }
+.car-loader__pin--0 { animation-delay: 0s; }
+.car-loader__pin--1 { animation-delay: -1.5s; }
+.car-loader__pin--2 { animation-delay: -3s; }
+
+@keyframes cl-road { to { stroke-dashoffset: 32; } }
+@keyframes cl-spin { to { transform: rotate(360deg); } }
+@keyframes cl-bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+@keyframes cl-beam { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes cl-speed { 0% { transform: translateX(16px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(-40px); opacity: 0; } }
+@keyframes cl-pin {
+  0% { transform: translate(390px, 40px); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translate(-30px, 40px); opacity: 0; }
+}
+@keyframes cl-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .car-loader__lane, .car-loader__spokes, .car-loader__body, .car-loader__beam,
+  .car-loader__speed line, .car-loader__step { animation: none; }
+  .car-loader__pin { animation: none; transform: translate(60px, 40px); }
+  .car-loader__pin--1 { transform: translate(180px, 30px); }
+  .car-loader__pin--2 { transform: translate(310px, 40px); }
+}
+
 /* -------------------------------- States -------------------------------- */
 .state {
   display: flex;
