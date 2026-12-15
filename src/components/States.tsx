@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { AlertIcon, SearchIcon } from './icons';
 
@@ -52,6 +53,45 @@ export function NoMatchesState({ onReset }: { onReset: () => void }) {
       }
     >
       <p>Try widening the price cap, choosing a different vehicle class, or clearing the location filter.</p>
+    </StateBlock>
+  );
+}
+
+/**
+ * The search itself could not be opened: it does not exist, or it belongs to another account
+ * (searches and their scans are private to the account that saved them), or the server failed.
+ */
+export function SearchUnavailableState({ notFound, error, onRetry }: { notFound: boolean; error: unknown; onRetry: () => void }) {
+  return (
+    <StateBlock
+      title={notFound ? 'This search is not in your account' : 'Could not open this search'}
+      icon={<AlertIcon size={24} />}
+      action={
+        <div className="state__actions">
+          {notFound ? (
+            <>
+              <Link to="/" className="btn btn--primary">
+                Your searches
+              </Link>{' '}
+              <Link to="/runs" className="btn btn--ghost">
+                Scan history
+              </Link>
+            </>
+          ) : (
+            <button type="button" className="btn btn--primary" onClick={onRetry}>
+              Try again
+            </button>
+          )}
+        </div>
+      }
+    >
+      <p>
+        {notFound
+          ? 'It may have been deleted, or it was saved by another account: each account sees only its own searches and scans. Sign in with the account that saved it to see its deals.'
+          : error instanceof Error
+            ? error.message
+            : 'Something went wrong.'}
+      </p>
     </StateBlock>
   );
 }
