@@ -1,7 +1,7 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { DealFilters } from '../lib/filters';
 import { countActiveFilters, type Facets } from '../lib/filters';
-import type { CarType } from '../lib/carType';
+import { CAR_TYPE_GROUPS, type CarType } from '../lib/carType';
 import { CLASS_LABEL, minutesLabel, money, shortDate } from '../lib/format';
 import { CloseIcon } from './icons';
 import { useMobileSheet } from './useMobileSheet';
@@ -29,6 +29,9 @@ interface FilterSidebarProps {
 
 /** Longest drive from the customer address, in minutes. */
 const DRIVE_OPTIONS: Array<number | null> = [null, 15, 30, 45, 60, 90, 120];
+
+/** Car models listed before "Show all". */
+const MODELS_SHOWN = 10;
 
 const SEAT_OPTIONS = [
   { value: null, label: 'Any' },
@@ -63,6 +66,35 @@ export function FilterSidebar({
     const next = filters.carTypes.includes(t) ? filters.carTypes.filter((x) => x !== t) : [...filters.carTypes, t];
     onChange({ carTypes: next });
   };
+
+  // A group's box (Car, SUV, Van) picks all its types, or clears them when all are picked.
+  const toggleCarTypeGroup = (types: CarType[]) => {
+    const all = types.every((t) => filters.carTypes.includes(t));
+    const rest = filters.carTypes.filter((t) => !types.includes(t));
+    onChange({ carTypes: all ? rest : [...rest, ...types] });
+  };
+
+  // Groups opened with their arrow (a group with some of its types picked stays open anyway).
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const toggleOpenGroup = (name: string) =>
+    setOpenGroups((open) => (open.includes(name) ? open.filter((g) => g !== name) : [...open, name]));
+
+  const toggleModel = (key: string) => {
+    const next = filters.models.includes(key) ? filters.models.filter((m) => m !== key) : [...filters.models, key];
+    onChange({ models: next });
+  };
+
+  // The model list: the most common first; a search box finds any; picked models always show.
+  const [modelQuery, setModelQuery] = useState('');
+  const [allModels, setAllModels] = useState(false);
+  const shownModels = useMemo(() => {
+    const q = modelQuery.trim().toLowerCase();
+    if (q) return facets.models.filter((m) => m.value.includes(q));
+    if (allModels) return facets.models;
+    const top = facets.models.slice(0, MODELS_SHOWN);
+    const picked = facets.models.filter((m) => filters.models.includes(m.value) && !top.includes(m));
+    return [...top, ...picked];
+  }, [facets.models, filters.models, modelQuery, allModels]);
 
   const toggleState = (state: string) => {
     const next = filters.states.includes(state)
@@ -215,13 +247,95 @@ export function FilterSidebar({
           {facets.carTypes.length > 1 && (
             <div className="filter-group">
               <div className="filter-group__title">Car type</div>
-              {facets.carTypes.map((t) => (
-                <label className="check" key={t.value}>
-                  <input type="checkbox" checked={filters.carTypes.includes(t.value)} onChange={() => toggleCarType(t.value)} />
-                  {t.value}
-                  <span className="check__count">{t.count}</span>
+              {CAR_TYPE_GROUPS.map((group) => {
+                const rows = facets.carTypes.filter((t) => group.types.includes(t.value));
+                if (rows.length === 0) return null;
+                const picked = rows.filter((t) => filters.carTypes.includes(t.value)).length;
+                const isOpen = openGroups.includes(group.name) || (picked > 0 && picked < rows.length);
+                const cheapest = Math.min(...rows.map((t) => t.cheapestMonthly));
+                const count = rows.reduce((n, t) => n + t.count, 0);
+                return (
+                  <div className="type-group" key={group.name}>
+                    <div className="type-group__head">
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={picked === rows.length}
+                          ref={(el) => {
+                            if (el) el.indeterminate = picked > 0 && picked < rows.length;
+                          }}
+                          onChange={() => toggleCarTypeGroup(rows.map((t) => t.value))}
+                        />
+                        <span className="type-group__name">{group.name}</span>
+                        <span className="check__count" title={`${count} ${count === 1 ? 'deal' : 'deals'}`}>
+                          {Number.isFinite(cheapest) ? `from ${money(cheapest.toFixed(2))}` : count}
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        className="type-group__toggle"
+                        aria-expanded={isOpen}
+                        aria-label={`${isOpen ? 'Hide' : 'Show'} ${group.name} types`}
+                        onClick={() => toggleOpenGroup(group.name)}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </div>
+                    {isOpen &&
+                      rows.map((t) => (
+                        <label className="check check--sub" key={t.value}>
+                          <input type="checkbox" checked={filters.carTypes.includes(t.value)} onChange={() => toggleCarType(t.value)} />
+                          <span className="check__text">
+                            {t.value}
+                            {t.maxSeats !== null && <span className="check__sub">Up to {t.maxSeats} people</span>}
+                          </span>
+                          <span className="check__count" title={`${t.count} ${t.count === 1 ? 'deal' : 'deals'}`}>
+                            {Number.isFinite(t.cheapestMonthly) ? `from ${money(t.cheapestMonthly.toFixed(2))}` : t.count}
+                          </span>
+                        </label>
+                      ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* The models the deals name ("Toyota RAV4"), with how many deals and the cheapest of each. */}
+          {facets.models.length > 1 && (
+            <div className="filter-group">
+              <div className="filter-group__title">Car model</div>
+              {facets.models.length > MODELS_SHOWN && (
+                <input
+                  type="search"
+                  className="model-search"
+                  placeholder="Find a model, e.g. RAV4"
+                  aria-label="Find a car model"
+                  value={modelQuery}
+                  onChange={(e) => setModelQuery(e.target.value)}
+                />
+              )}
+              {shownModels.map((m) => (
+                <label className="check" key={m.value}>
+                  <input type="checkbox" checked={filters.models.includes(m.value)} onChange={() => toggleModel(m.value)} />
+                  <span className="check__text">
+                    {m.label}
+                    <span className="check__sub">
+                      {m.count} {m.count === 1 ? 'deal' : 'deals'}
+                    </span>
+                  </span>
+                  <span className="check__count">
+                    {Number.isFinite(m.cheapestMonthly) ? `from ${money(m.cheapestMonthly.toFixed(2))}` : ''}
+                  </span>
                 </label>
               ))}
+              {shownModels.length === 0 && <p className="filter-group__hint">No model matches “{modelQuery.trim()}”.</p>}
+              {!modelQuery.trim() && facets.models.length > MODELS_SHOWN && (
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAllModels((v) => !v)}>
+                  {allModels ? 'Show fewer' : `Show all ${facets.models.length} models`}
+                </button>
+              )}
             </div>
           )}
 

@@ -674,7 +674,45 @@ h4 {
   color: var(--text-faint);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+/* A row's name with a small second line ("Up to 7 people", "4 deals"). */
+.check__text { display: flex; flex-direction: column; min-width: 0; }
+.check__sub { font-size: 12px; color: var(--text-faint); }
+
+/* Car type tree: Car, SUV, Van open into their sizes (priceline.com's layout). */
+.type-group__head { display: flex; align-items: center; gap: 4px; }
+.type-group__head .check { flex: 1; min-width: 0; }
+.type-group__name { font-weight: 600; }
+.type-group__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.type-group__toggle:hover { color: var(--text); background: var(--border); }
+.type-group__toggle svg { transition: transform 0.15s ease; }
+.type-group__toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.check--sub { padding-left: 25px; }
+
+.model-search {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+.model-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .range-value {
   display: flex;
@@ -1083,6 +1121,17 @@ input[type='range'] {
   margin: 0;
   max-width: 56ch;
   color: var(--text-muted);
+}
+.state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+/* A whole-page state (the search could not be opened): clear of the top bar. */
+.page-state {
+  padding-top: 48px;
+  padding-bottom: 48px;
 }
 
 .code-block {

@@ -17,6 +17,8 @@ export interface DealsSearch {
   class?: VehicleClass;
   /** Car types ("Compact", "Mid-size SUV"). */
   types?: CarType[];
+  /** Car models, by key ("toyota rav4"). */
+  models?: string[];
   /** One pickup date, YYYY-MM-DD. */
   date?: string;
   /** One rental length, in days. */
@@ -94,6 +96,7 @@ const dealsRoute = createRoute({
     return {
       class: cls && VEHICLE_CLASSES.includes(cls as VehicleClass) ? (cls as VehicleClass) : undefined,
       types: asStringArray(search.types)?.filter((t): t is CarType => (CAR_TYPES as readonly string[]).includes(t)),
+      models: asStringArray(search.models)?.map((m) => m.trim().toLowerCase()).filter(Boolean),
       date: (() => {
         const d = asString(search.date);
         return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;

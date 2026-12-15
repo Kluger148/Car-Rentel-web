@@ -8,11 +8,12 @@ import { RunCostDialog } from '../components/RunCostDialog';
 import { RunLaterDialog } from '../components/RunLaterDialog';
 import { ScanProgress } from '../components/ScanProgress';
 import { SearchPanel } from '../components/SearchPanel';
-import { DealSkeleton, ErrorState, NoMatchesState } from '../components/States';
+import { DealSkeleton, ErrorState, NoMatchesState, SearchUnavailableState } from '../components/States';
 import { OvernightStatus } from '../components/OvernightStatus';
 import { AlertIcon, ClockIcon, CloseIcon, HeartIcon, PinIcon } from '../components/icons';
 import { useMobileSheet } from '../components/useMobileSheet';
 import {
+  ApiError,
   PICKUP_FLEX_OPTIONS,
   api,
   intervalLabel,
@@ -61,6 +62,7 @@ export function DealsPage() {
     () => ({
       vehicleClass: search.class ?? DEFAULT_FILTERS.vehicleClass,
       carTypes: search.types ?? DEFAULT_FILTERS.carTypes,
+      models: search.models ?? DEFAULT_FILTERS.models,
       pickupDate: search.date ?? DEFAULT_FILTERS.pickupDate,
       durationDays: search.days ?? DEFAULT_FILTERS.durationDays,
       states: search.states ?? DEFAULT_FILTERS.states,
@@ -84,6 +86,7 @@ export function DealsPage() {
       const nextSearch: DealsSearch = {
         class: next.vehicleClass === 'ALL' ? undefined : next.vehicleClass,
         types: next.carTypes.length > 0 ? next.carTypes : undefined,
+        models: next.models.length > 0 ? next.models : undefined,
         date: next.pickupDate ?? undefined,
         days: next.durationDays ?? undefined,
         states: next.states.length > 0 ? next.states : undefined,
@@ -379,6 +382,20 @@ export function DealsPage() {
   ]
     .filter(Boolean)
     .join(' · ');
+
+  // The search could not be opened (not in this account, deleted, or a server error). The deals are
+  // only asked for once the search has loaded, so without this the page would say "Loading deals…" forever.
+  if (detailQuery.isError) {
+    return (
+      <div className="container page-state">
+        <SearchUnavailableState
+          notFound={detailQuery.error instanceof ApiError && (detailQuery.error.status === 404 || detailQuery.error.status === 403)}
+          error={detailQuery.error}
+          onRetry={() => void detailQuery.refetch()}
+        />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -779,7 +796,7 @@ export function DealsPage() {
             <div className="card results__head">
               <div>
                 <div className="results__count">
-                  {dealsQuery.isPending ? 'Loading deals…' : building ? 'Preparing deals…' : `${visible.length} deals`}
+                  {dealsQuery.isPending ? 'Loading deals…' : building ? 'Preparing deals…' : `${visible.length} ${visible.length === 1 ? 'deal' : 'deals'}`}
                   {!dealsQuery.isPending && !building && visible.length !== allDeals.length && (
                     <span className="results__sub"> of {allDeals.length}</span>
                   )}

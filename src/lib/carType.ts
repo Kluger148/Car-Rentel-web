@@ -23,6 +23,38 @@ export const CAR_TYPES = [
 ] as const;
 export type CarType = (typeof CAR_TYPES)[number];
 
+/**
+ * The "Car type" filter's groups, as priceline.com lists them: Car, SUV and Van open into their
+ * sizes; the rest stand on their own under "More". Every car type is in exactly one group.
+ */
+export const CAR_TYPE_GROUPS: ReadonlyArray<{ name: string; types: readonly CarType[] }> = [
+  { name: 'Car', types: ['Economy', 'Compact', 'Mid-size', 'Standard', 'Full-size', 'Premium and luxury'] },
+  { name: 'SUV', types: ['Compact SUV', 'Mid-size SUV', 'Standard SUV', 'Full-size SUV', 'Large SUV'] },
+  { name: 'Van', types: ['Minivan', 'Passenger van', 'Cargo van'] },
+  { name: 'More', types: ['Pickup truck', 'Convertible', 'Special', 'Other'] },
+];
+
+/**
+ * The car model a deal names ("Toyota RAV4"), for the "Car model" filter: `key` matches the same
+ * model however it is written, `label` is how the filter shows it. Null when the offer names no
+ * model ("Vehicle determined at pick-up", "Manager's special").
+ */
+export function carModelOf(d: Pick<Deal, 'vehicleName'>): { key: string; label: string } | null {
+  const name = d.vehicleName
+    .replace(/\s+or similar.*$/i, '')
+    .replace(/\s*\(.*\)\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!/[a-z]/i.test(name)) return null;
+  if (/determined|choice|special|mystery|surprise|any make|unknown|^car$|^vehicle$/i.test(name)) return null;
+  // Words with a digit are model codes, written in capitals ("Rav4" -> "RAV4", "Cx-50" -> "CX-50").
+  const label = name
+    .split(' ')
+    .map((w) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ');
+  return { key: label.toLowerCase(), label };
+}
+
 /** ACRISS 1st letter (size) for cars. */
 const CAR_SIZE: Record<string, CarType> = {
   M: 'Economy',
