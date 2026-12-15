@@ -47,10 +47,11 @@ export function carModelOf(d: Pick<Deal, 'vehicleName'>): { key: string; label: 
     .trim();
   if (!/[a-z]/i.test(name)) return null;
   if (/determined|choice|special|mystery|surprise|any make|unknown|^car$|^vehicle$/i.test(name)) return null;
-  // Words with a digit are model codes, written in capitals ("Rav4" -> "RAV4", "Cx-50" -> "CX-50").
+  // Words with a digit are model codes, written in capitals ("Rav4" -> "RAV4", "Cx-50" -> "CX-50"),
+  // and so are drive and trim short forms ("Awd" -> "AWD").
   const label = name
     .split(' ')
-    .map((w) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .map((w) => (/\d|^(awd|fwd|rwd|ev|gt|hd)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ');
   return { key: label.toLowerCase(), label };
 }
