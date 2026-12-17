@@ -1021,6 +1021,10 @@ export interface ChatDeal {
   place: string;
   state: string;
   distanceMiles: number | null;
+  /** Miles from the place the question named (Ask AI searched near it); absent otherwise. */
+  milesFromPlace?: number | null;
+  /** That place as Ask AI found it, e.g. "10952 Monsey, NY". */
+  nearLabel?: string;
   change: string | null;
   previousPrice: string | null;
   underTarget: boolean;

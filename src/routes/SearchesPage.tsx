@@ -1301,7 +1301,7 @@ export function SearchesPage() {
                     {s.lastRun ? (
                       <>
                         {STATUS_LABEL[s.lastRun.status]} · {relativeTime(s.lastRun.startedAt)}
-                        <div className="muted">{s.lastRun.quotesCount} offers</div>
+                        <div className="muted">{s.lastRun.quotesCount.toLocaleString('en-US')} offers</div>
                         <OvernightStatus
                           meta={s.lastRun.meta}
                           stopping={stopOvernight.isPending && stopOvernight.variables === s.id}

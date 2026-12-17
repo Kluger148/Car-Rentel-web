@@ -115,9 +115,22 @@ function Answer({ text, streaming = false }: { text: string; streaming?: boolean
   return <div className={`ask-answer${streaming ? ' is-streaming' : ''}`}>{blocks}</div>;
 }
 
+/**
+ * The distance a card shows: from the place the question named when Ask AI searched near one (the
+ * distance its answer quotes), else from the search's ZIP. Whole miles, as the answer gives them.
+ */
+function cardMiles(d: ChatDeal): string | null {
+  if (d.milesFromPlace != null) {
+    const place = d.nearLabel?.replace(/^\d{5}\s+/, '');
+    return `${Math.round(d.milesFromPlace)} mi${place ? ` from ${place}` : ''}`;
+  }
+  return d.distanceMiles !== null ? `${Math.round(d.distanceMiles)} mi` : null;
+}
+
 function DealCard({ d }: { d: ChatDeal }) {
   const [broken, setBroken] = useState(false);
   const drop = d.change === 'PRICE_DOWN';
+  const miles = cardMiles(d);
   return (
     <Link to="/deal/$fingerprint" params={{ fingerprint: d.fingerprint }} className="ask-deal">
       <div className="ask-deal__media">
@@ -132,7 +145,7 @@ function DealCard({ d }: { d: ChatDeal }) {
         </span>
         <span className="ask-deal__meta">
           <PinIcon size={12} /> <span className="ask-deal__place">{d.place}</span>
-          {d.distanceMiles !== null && <span className="ask-deal__mi">· {Math.round(d.distanceMiles)} mi</span>}
+          {miles && <span className="ask-deal__mi">· {miles}</span>}
         </span>
         <span className="ask-deal__foot">
           <span className="ask-deal__price">
