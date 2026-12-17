@@ -40,7 +40,7 @@ const CAR_TYPE_OPTIONS = CAR_TYPES.filter((t) => t !== 'Other').map((t) => ({ va
 const carTypeName = (typed: string) => CAR_TYPES.find((t) => t.toLowerCase() === typed.trim().toLowerCase()) ?? typed.trim();
 
 /** The sites a search can look for prices on, in the order the form lists them. */
-const SOURCE_ORDER: SearchSource[] = ['skyscanner', 'priceline', 'kayak', 'enterprise', 'avis'];
+const SOURCE_ORDER: SearchSource[] = ['skyscanner', 'priceline', 'expedia', 'kayak', 'enterprise', 'avis'];
 
 /** The rental companies' own websites: Enterprise.com and Avis.com, the others still being built (id null). */
 const COMPANY_SITES: ReadonlyArray<{ id: DirectSource | null; name: string }> = [
@@ -142,16 +142,20 @@ export function SearchForm({
   const sourcesCfg = configQuery.data?.sources;
   const googleReady = configQuery.data?.googleMaps?.available === true;
   // KAYAK blocks bursts of searches and is charged per offer: it searches only the biggest places.
+  const kayakRapid = sourcesCfg?.kayak?.backend === 'rapidapi';
   const kayakMaxPlaces = sourcesCfg?.kayak?.maxPlaces ?? 15;
   const ready = (s: SearchSource) => s === 'skyscanner' || sourcesCfg?.[s]?.available === true;
-  // Not chosen yet: an edited search keeps its own; a new one uses only Priceline when it is set up.
+  // Not chosen yet: an edited search keeps its own; a new one uses the RapidAPI sites that are set up
+  // (Priceline, Expedia, and KAYAK when it runs on RapidAPI), else Skyscanner.
   const [sourcePick, setSourcePick] = useState<SearchSource[] | null>(
     editing ? sortSources(editing.sources ?? ['skyscanner']) : null,
   );
-  const chosen: SearchSource[] = sourcePick ?? (ready('priceline') ? ['priceline'] : ['skyscanner']);
+  const rapidDefault = (['priceline', 'expedia', ...(kayakRapid ? (['kayak'] as const) : [])] as SearchSource[]).filter((s) => ready(s));
+  const chosen: SearchSource[] = sourcePick ?? (rapidDefault.length > 0 ? rapidDefault : ['skyscanner']);
   const useSky = chosen.includes('skyscanner');
   const usePriceline = chosen.includes('priceline');
   const useKayak = chosen.includes('kayak');
+  const useExpedia = chosen.includes('expedia');
   // The company websites picked (Enterprise.com, Avis.com): one card, one set of settings for all of them.
   const companies = chosen.filter(isDirectSource);
   const useEnterprise = companies.length > 0;
@@ -203,13 +207,15 @@ export function SearchForm({
   const ladderDays = sourcesCfg?.priceline?.ladderDays ?? RENTAL_LADDER_DAYS;
   const pricelineLadder = usePriceline ? rentalDurations : [];
   const pricelineLengths = 1 + pricelineLadder.length;
-  const searchesOn = (s: 'priceline' | 'kayak' | DirectSource) =>
+  // Expedia and KAYAK on RapidAPI search fewer places than this upper bound (nearby places and
+  // shared airports are searched once); "Run now" shows the exact estimate.
+  const searchesOn = (s: 'priceline' | 'kayak' | 'expedia' | DirectSource) =>
     s === 'priceline'
       ? (places ?? 0) * pricelineDates * pricelineLengths
-      : s === 'enterprise' || s === 'avis'
+      : s === 'enterprise' || s === 'avis' || s === 'expedia' || (s === 'kayak' && kayakRapid)
         ? (places ?? 0) * pickupDates
         : Math.min(places ?? 0, kayakMaxPlaces) * pickupDates;
-  const extraMinutes = (s: 'priceline' | 'kayak' | DirectSource) => {
+  const extraMinutes = (s: 'priceline' | 'kayak' | 'expedia' | DirectSource) => {
     const c = sourcesCfg?.[s];
     return Math.max(1, Math.round((Math.ceil(searchesOn(s) / Math.max(1, c?.concurrency ?? 1)) * (c?.secondsPerSearch ?? 30)) / 60));
   };
@@ -226,6 +232,7 @@ export function SearchForm({
     (useSky ? live.searches : 0) +
     (useKayak ? searchesOn('kayak') : 0) +
     (usePriceline ? searchesOn('priceline') : 0) +
+    (useExpedia ? searchesOn('expedia') : 0) +
     (enterpriseInline ? companies.reduce((a, c) => a + searchesOn(c), 0) : 0);
   // A big area re-scanned every day adds up on Apify: suggest a weekly repeat.
   const bigArea = !oneTime && places !== null && places > 300 && intervalDays === 1 && (useSky || useKayak);
@@ -233,6 +240,7 @@ export function SearchForm({
     useSky ? live.minutes : 0,
     usePriceline ? extraMinutes('priceline') : 0,
     useKayak ? extraMinutes('kayak') : 0,
+    useExpedia ? extraMinutes('expedia') : 0,
     // Each company website runs beside the others, at its own pace.
     ...(enterpriseInline ? companies.map((c) => extraMinutes(c)) : [0]),
   );
@@ -382,10 +390,19 @@ export function SearchForm({
                 badge: 'Direct',
               },
               {
+                id: 'expedia',
+                title: 'Expedia',
+                sub: 'Town branches and airports: Hertz, Enterprise, Alamo, National, Dollar, Thrifty, Payless.',
+                meta: `Up to ${sourcesCfg?.expedia?.maxRentalDays ?? 330}-day rentals · ${sourcesCfg?.expedia?.radiusMiles ?? 25} mi around each place`,
+                badge: 'New',
+              },
+              {
                 id: 'kayak',
                 title: 'KAYAK',
-                sub: "The rental companies' own rates and sites like Priceline: Avis, Budget, Sixt and more.",
-                meta: `Biggest ${kayakMaxPlaces} places only · charged per offer`,
+                sub: kayakRapid
+                  ? 'Avis, Budget and Sixt at the airports near the area.'
+                  : "The rental companies' own rates and sites like Priceline: Avis, Budget, Sixt and more.",
+                meta: kayakRapid ? 'Airports only · each airport once per scan' : `Biggest ${kayakMaxPlaces} places only · charged per offer`,
                 badge: 'Direct',
               },
               {

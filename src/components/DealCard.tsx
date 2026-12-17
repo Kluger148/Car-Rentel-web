@@ -443,6 +443,9 @@ export function DealCard({
                     : o.distanceMiles !== null && ` · ${milesLabel(o.distanceMiles)}`}
                   {o.pickupDate && o.dropoffDate && ` · ${dateRange(o.pickupDate, o.dropoffDate)}`}
                 </div>
+                {(o.sources?.length ?? 0) > 1 && (
+                  <div className="dc-muted">Also on {o.sources!.filter((s) => s !== o.source).join(', ')}</div>
+                )}
                 {o.freeCancellation && <div className="dc-good">✓ Free cancellation</div>}
               </div>
               <div className="dc-offer__price">

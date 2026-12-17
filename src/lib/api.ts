@@ -8,7 +8,7 @@ export const VEHICLE_CLASSES = ['MINIVAN', 'PASSENGER_VAN', 'LARGE_SUV', 'OTHER'
 export type VehicleClass = (typeof VEHICLE_CLASSES)[number];
 
 /** Where a saved search looks for prices. */
-export type SearchSource = 'skyscanner' | 'kayak' | 'priceline' | 'enterprise' | 'avis';
+export type SearchSource = 'skyscanner' | 'kayak' | 'priceline' | 'expedia' | 'enterprise' | 'avis';
 /** The rental companies' own websites, searched in a hosted browser. */
 export type DirectSource = 'enterprise' | 'avis';
 export const DIRECT_SOURCES: DirectSource[] = ['enterprise', 'avis'];
@@ -21,7 +21,7 @@ export const directLabel = (companies: readonly string[]) =>
     .map((c) => DIRECT_LABEL[c])
     .join(' and ') || 'Company websites';
 /** The site an offer was found on, as the API names it. */
-export type OfferSource = 'Skyscanner' | 'KAYAK' | 'Priceline' | 'Enterprise.com' | 'Avis.com';
+export type OfferSource = 'Skyscanner' | 'KAYAK' | 'Priceline' | 'Expedia' | 'Enterprise.com' | 'Avis.com';
 
 /** A search's settings for the rental companies' own websites. Missing = the server's. */
 export interface DirectOptions {
@@ -236,6 +236,8 @@ export interface Deal {
 export interface DealOffer {
   /** The site this offer was found on. Missing on older backends (Skyscanner). */
   source?: OfferSource;
+  /** Every site with this car at this branch (it is listed once, at the cheapest). Missing on older backends. */
+  sources?: OfferSource[];
   bookingProvider: string | null;
   /** The pickup place this offer came from; the same car can be offered from several towns. */
   place: string;
@@ -742,7 +744,28 @@ export interface ScannerConfig {
     skyscanner: { available: boolean };
     /** Missing on backends from before KAYAK. */
     /** maxPlaces: KAYAK searches only this many places per search (the biggest). Missing on older backends. */
-    kayak?: { available: boolean; perSearchUsd: number; secondsPerSearch: number; concurrency: number; maxPlaces?: number };
+    kayak?: {
+      available: boolean;
+      perSearchUsd: number;
+      secondsPerSearch: number;
+      concurrency: number;
+      maxPlaces?: number;
+      /** 'rapidapi': Avis, Budget and Sixt at airports near the places (no place limit). Missing on older backends. */
+      backend?: 'apify' | 'rapidapi' | 'off';
+      planCallsPerMonth?: number;
+    };
+    /** Expedia through RapidAPI. Missing on older backends. */
+    expedia?: {
+      available: boolean;
+      pausedUntil: string | null;
+      perSearchUsd: number;
+      planCallsPerMonth: number;
+      callsPerSearch: number;
+      secondsPerSearch: number;
+      concurrency: number;
+      maxRentalDays: number;
+      radiusMiles: number;
+    };
     priceline: {
       available: boolean;
       pausedUntil: string | null;
@@ -940,7 +963,7 @@ export interface RunEstimate {
   skyscanner?: boolean;
   /** The other sites the search uses: KAYAK at the full offer cap (an upper bound), Priceline per call. */
   otherSources?: {
-    source: 'kayak' | 'priceline' | 'enterprise' | 'avis';
+    source: 'kayak' | 'priceline' | 'expedia' | 'enterprise' | 'avis';
     searches: number;
     perSearchUsd: number;
     maxUsd: number;

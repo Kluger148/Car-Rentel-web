@@ -1988,6 +1988,7 @@ button.direct-site.is-on { border: 2px solid var(--accent); background: var(--sk
 .src-tag--skyscanner { background: var(--surface-2); color: var(--text-muted); }
 .src-tag--priceline { background: var(--sky-100); color: var(--text); }
 .src-tag--kayak { background: var(--amber-100); color: var(--text); }
+.src-tag--expedia { background: var(--sky-100); color: var(--text); border: 1px solid var(--border); }
 .src-tag--enterprise-com { background: var(--green-100); color: var(--text); }
 .src-tag--avis-com { background: var(--red-100); color: var(--text); }
 
